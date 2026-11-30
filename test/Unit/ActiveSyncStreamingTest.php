@@ -64,7 +64,6 @@ class ActiveSyncStreamingTest extends TestCase
 
         $ref = new ReflectionClass(Horde_Rpc_ActiveSync::class);
         $prop = $ref->getProperty('_streaming');
-        $prop->setAccessible(true);
         $prop->setValue($rpc, true);
 
         // The buffered path would call ob_end_clean()/echo; streaming must
@@ -102,7 +101,6 @@ class ActiveSyncStreamingTest extends TestCase
     {
         $ref = new ReflectionClass(Horde_Rpc_ActiveSync::class);
         $m = $ref->getMethod('_shouldStreamResponse');
-        $m->setAccessible(true);
 
         return $m->invoke($rpc, ['REQUEST_METHOD' => $method]);
     }
