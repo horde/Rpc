@@ -297,6 +297,10 @@ class Horde_Rpc_ActiveSync extends Horde_Rpc
     /**
      * Output exception information to the logger.
      *
+     * Discards any buffered response body without writing it to the log: that
+     * buffer often holds partial WBXML with mail subjects and addresses (e.g.
+     * Find mid-encode). Exception message and backtrace are enough to debug.
+     *
      * @param Exception $e  The exception
      *
      * @throws Horde_Rpc_Exception $e
@@ -305,13 +309,21 @@ class Horde_Rpc_ActiveSync extends Horde_Rpc
     {
         $m = $e->getMessage();
         // No output buffer is active when streaming.
-        $buffer = ob_get_level() ? ob_get_clean() : '';
+        $discarded = 0;
+        if (ob_get_level()) {
+            $discarded = (int) ob_get_length();
+            ob_end_clean();
+        }
 
         $this->_logger->err('Error in communicating with ActiveSync server: ' . $m);
         $b = new Horde_Support_Backtrace($e);
         $this->_logger->err((string) $b);
-        $this->_logger->err('Buffer contents: ' . $buffer);
-
+        if ($discarded > 0) {
+            $this->_logger->debug(sprintf(
+                'Discarded %d bytes of buffered ActiveSync response output after error.',
+                $discarded
+            ));
+        }
     }
 
     /**
