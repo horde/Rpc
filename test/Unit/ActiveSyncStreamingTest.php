@@ -75,6 +75,35 @@ class ActiveSyncStreamingTest extends TestCase
         $this->assertSame($level, ob_get_level());
     }
 
+    public function testHandleErrorDiscardsBufferWithoutLoggingBody(): void
+    {
+        $handler = new \Horde_Log_Handler_Mock();
+        $logger = new \Horde_Log_Logger($handler);
+        $rpc = $this->rpc(['streaming' => true, 'logger' => $logger], 'Find');
+
+        $secret = 'alice@example.com SUBJECT private-find-hit';
+        ob_start();
+        echo $secret;
+        $levelBefore = ob_get_level();
+
+        $ref = new ReflectionClass(Horde_Rpc_ActiveSync::class);
+        $method = $ref->getMethod('_handleError');
+        $method->invoke($rpc, new \Horde_Exception('test failure'));
+
+        $this->assertSame($levelBefore - 1, ob_get_level());
+
+        $joined = '';
+        foreach ($handler->events as $event) {
+            $joined .= $event['message'] . "\n";
+        }
+        $this->assertStringNotContainsString($secret, $joined);
+        $this->assertStringNotContainsString('Buffer contents:', $joined);
+        $this->assertStringContainsString(
+            'Discarded ' . strlen($secret) . ' bytes of buffered ActiveSync response output after error.',
+            $joined
+        );
+    }
+
     protected function rpc(array $params, string $cmd): Horde_Rpc_ActiveSync
     {
         $activeSync = $this->createStub(Horde_ActiveSync::class);
