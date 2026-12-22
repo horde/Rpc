@@ -1,4 +1,14 @@
 ---
+3.2.2:
+  api: 3.2.2
+  state:
+    release: stable
+    api: stable
+  date: 2026-12-22
+  license:
+    identifier: LGPL-2.1-only
+    uri: https://spdx.org/licenses/LGPL-2.1-only.html
+  notes: 'fix(rpc): do not log ActiveSync response buffer bodies on error'
 3.2.1:
   api: 3.2.1
   state:
